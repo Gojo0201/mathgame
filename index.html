@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Math Game 1000 Levels</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f0f8ff;
+            margin: 0;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        /* 3 dots menu button */
+        #menuBtn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Dropdown menu */
+        #menuBox {
+            display: none;
+            position: absolute;
+            top: 55px;
+            right: 20px;
+            background: white;
+            border: 2px solid black;
+            border-radius: 10px;
+            width: 200px;
+            padding: 10px;
+            box-shadow: 2px 2px 10px gray;
+        }
+
+        #menuBox button {
+            width: 100%;
+            margin: 5px 0;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #question {
+            font-size: 28px;
+            margin: 20px;
+            font-weight: bold;
+        }
+
+        input {
+            font-size: 18px;
+            padding: 6px;
+            width: 120px;
+            text-align: center;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 6px 15px;
+            cursor: pointer;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        ol {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            padding: 8px;
+            margin: 5px;
+            border-radius: 10px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .gold { background: gold; color: black; }
+        .silver { background: silver; color: black; }
+        .bronze { background: peru; }
+    </style>
+</head>
+
+<body>
+
+<!-- 3 dots menu -->
+<div id="menuBtn">⋮</div>
+
+<!-- Menu Box -->
+<div id="menuBox">
+    <button onclick="showLeaderboard()">🏆 View Leaderboard</button>
+    <button onclick="resetScores()">🔄 Reset Scores</button>
+    <button onclick="toggleMusic()">🎵 Music ON/OFF</button>
+    <button onclick="closeMenu()">❌ Close Menu</button>
+</div>
+
+<h1>🧮 Math Game - 1000 Levels</h1>
+
+<div>
+    Player: <span id="playerName"></span><br><br>
+    🌟 Level: <span id="level">1</span><br>
+    ❤️ Lives: <span id="lives">4</span><br>
+    🏆 Score: <span id="score">0</span><br>
+</div>
+
+<div id="question">Loading...</div>
+
+<input type="text" id="answerInput" placeholder="Answer">
+<button id="submitButton">Submit</button>
+
+<div id="message"></div>
+
+<hr>
+
+<h2>🏆 Top 3 Leaderboard</h2>
+<ol id="highscoreList"></ol>
+
+<!-- Sounds -->
+<audio id="bgmusic" loop>
+    <source src="bgmusic.mp3">
+</audio>
+
+<audio id="winSound">
+    <source src="win.mp3">
+</audio>
+
+<audio id="loseSound">
+    <source src="lose.mp3">
+</audio>
+
+<script>
+    let playerName = prompt("Enter your name:");
+    if (!playerName) playerName = "Player";
+    document.getElementById("playerName").innerText = playerName;
+
+    const bgMusic = document.getElementById("bgmusic");
+    bgMusic.play();
+
+    let musicOn = true;
+
+    let level = 1;
+    let lives = 4;
+    let score = 0;
+    let correctAnswer = 0;
+
+    const questionDiv = document.getElementById("question");
+    const messageDiv = document.getElementById("message");
+
+    /* MENU SYSTEM */
+    const menuBtn = document.getElementById("menuBtn");
+    const menuBox = document.getElementById("menuBox");
+
+    menuBtn.onclick = () => {
+        menuBox.style.display = menuBox.style.display === "block" ? "none" : "block";
+    };
+
+    function closeMenu() {
+        menuBox.style.display = "none";
+    }
+
+    function toggleMusic() {
+        if (musicOn) {
+            bgMusic.pause();
+            alert("Music OFF");
+        } else {
+            bgMusic.play();
+            alert("Music ON");
+        }
+        musicOn = !musicOn;
+    }
+
+    function resetScores() {
+        localStorage.removeItem("highScores");
+        alert("Leaderboard Reset!");
+        loadScores();
+    }
+
+    function showLeaderboard() {
+        let scores = JSON.parse(localStorage.getItem("highScores") || "[]");
+        scores.sort((a, b) => b.score - a.score);
+
+        let fullText = "🏆 Full Leaderboard:\n\n";
+        scores.forEach((s, i) => {
+            fullText += `${i + 1}. ${s.name} : ${s.score}\n`;
+        });
+
+        alert(fullText);
+    }
+
+    /* QUESTION GENERATOR */
+    function generateQuestion() {
+        let maxNum = level * 2;
+        if (maxNum > 200) maxNum = 200;
+
+        let a = Math.floor(Math.random() * maxNum) + 1;
+        let b = Math.floor(Math.random() * maxNum) + 1;
+
+        if (level <= 250) {
+            questionDiv.innerText = `${a} + ${b}`;
+            correctAnswer = a + b;
+        }
+        else if (level <= 500) {
+            questionDiv.innerText = `${a} - ${b}`;
+            correctAnswer = a - b;
+        }
+        else if (level <= 750) {
+            questionDiv.innerText = `${a} × ${b}`;
+            correctAnswer = a * b;
+        }
+        else {
+            correctAnswer = a;
+            let num = a * b;
+            questionDiv.innerText = `${num} ÷ ${b}`;
+        }
+
+        messageDiv.innerText = "Solve it!";
+    }
+
+    function updateUI() {
+        document.getElementById("level").innerText = level;
+        document.getElementById("lives").innerText = lives;
+        document.getElementById("score").innerText = score;
+    }
+
+    /* LEADERBOARD */
+    function loadScores() {
+        let scores = JSON.parse(localStorage.getItem("highScores") || "[]");
+        scores.sort((a, b) => b.score - a.score);
+
+        let list = document.getElementById("highscoreList");
+        list.innerHTML = "";
+
+        for (let i = 0; i < 3 && i < scores.length; i++) {
+            let li = document.createElement("li");
+            li.innerText = scores[i].name + " : " + scores[i].score;
+
+            if (i === 0) li.className = "gold";
+            if (i === 1) li.className = "silver";
+            if (i === 2) li.className = "bronze";
+
+            list.appendChild(li);
+        }
+    }
+
+    function saveScore() {
+        let scores = JSON.parse(localStorage.getItem("highScores") || "[]");
+        scores.push({ name: playerName, score: score });
+
+        localStorage.setItem("highScores", JSON.stringify(scores));
+        loadScores();
+    }
+
+    /* GAME START */
+    function startLevel() {
+        lives = 4;
+        generateQuestion();
+        updateUI();
+    }
+
+    document.getElementById("submitButton").onclick = function () {
+
+        let userAnswer = Number(document.getElementById("answerInput").value);
+
+        if (userAnswer === correctAnswer) {
+            document.getElementById("winSound").play();
+
+            score += lives * 10;
+            if (score > 100000) score = 100000;
+
+            level++;
+
+            if (level > 1000) {
+                alert("🏆 You completed all 1000 levels!");
+                saveScore();
+                return;
+            }
+
+            startLevel();
+
+        } else {
+            lives--;
+            document.getElementById("loseSound").play();
+
+            if (lives <= 0) {
+                alert("❌ You lost! Try again.\nCorrect Answer: " + correctAnswer);
+                startLevel();
+            }
+        }
+
+        updateUI();
+        document.getElementById("answerInput").value = "";
+    };
+
+    loadScores();
+    startLevel();
+</script>
+
+</body>
+</html>
